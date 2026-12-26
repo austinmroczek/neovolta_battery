@@ -13,7 +13,7 @@ A custom Home Assistant integration that displays real-time data from a **NeoVol
 
 ## Prerequisites
 
-- Home Assistant 2024.1 or later
+- Home Assistant 2026.8 or later
 - A [Solarman developer account](https://home.solarmanpv.com) with an App ID and App Secret
 - Your NeoVolta NV14 registered and visible in the Solarman app
 

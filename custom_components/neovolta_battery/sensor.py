@@ -20,6 +20,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -191,25 +192,32 @@ def _metadata_from_unit(
 # DeviceInfo factories
 # ---------------------------------------------------------------------------
 
+def _inverter_device_fields(inverter_sn: str) -> dict[str, Any]:
+    """Return the inverter's device fields, for DeviceInfo or the device registry."""
+    return {
+        "identifiers": {(DOMAIN, inverter_sn)},
+        "name": "Battery System",
+        "manufacturer": "NeoVolta",
+        "model": "NV14",
+        "model_id": "NV14-US",
+        "serial_number": inverter_sn or None,
+    }
+
+
 def _inverter_device_info(inverter_sn: str) -> DeviceInfo:
-    return DeviceInfo(
-        identifiers={(DOMAIN, inverter_sn)},
-        name="Battery System",
-        manufacturer="NeoVolta",
-        model="NV14",
-        model_id="NV14-US",
-        serial_number=inverter_sn or None,
-    )
+    return DeviceInfo(**_inverter_device_fields(inverter_sn))
 
 
-def _pack_device_info(inverter_sn: str, pack_num: int, pack_sn: str) -> DeviceInfo:
+def _pack_device_info(
+    inverter_sn: str, pack_num: int, pack_sn: str, inverter_device_id: str
+) -> DeviceInfo:
     return DeviceInfo(
         identifiers={(DOMAIN, f"{inverter_sn}_pack{pack_num}")},
         name=f"Battery Pack {pack_num}",
         manufacturer="NeoVolta",
         model="NV14",
         serial_number=pack_sn,
-        via_device=(DOMAIN, inverter_sn),
+        via_device_id=inverter_device_id,
     )
 
 
@@ -227,6 +235,12 @@ async def async_setup_entry(
 
     station_id = entry.data[CONF_STATION_ID]
     inverter_sn = entry.data.get(CONF_INVERTER_SN, "")
+
+    # Battery packs link to the inverter by device ID, so it must be registered first
+    inverter_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        **_inverter_device_fields(inverter_sn),
+    )
 
     entities: list[SensorEntity] = []
 
@@ -255,7 +269,7 @@ async def async_setup_entry(
             entities.append(
                 NeoVoltaBatteryPackSensor(
                     coordinator, entry, field_name, inverter_sn, pack_num, pack_sn,
-                    entry_data.get("unit"),
+                    entry_data.get("unit"), inverter_device.id,
                 )
             )
 
@@ -344,6 +358,7 @@ class NeoVoltaBatteryPackSensor(
         pack_num: int,
         pack_sn: str,
         api_unit: str | None,
+        inverter_device_id: str,
     ) -> None:
         super().__init__(coordinator)
         self._field_name = field_name
@@ -358,7 +373,9 @@ class NeoVoltaBatteryPackSensor(
         self._attr_native_unit_of_measurement = unit
         self._attr_state_class = state_class
 
-        self._attr_device_info = _pack_device_info(inverter_sn, pack_num, pack_sn)
+        self._attr_device_info = _pack_device_info(
+            inverter_sn, pack_num, pack_sn, inverter_device_id
+        )
 
     @property
     def native_value(self) -> Any:
