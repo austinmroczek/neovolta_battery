@@ -26,7 +26,7 @@ DEVICES = {
         {"deviceType": "COLLECTOR", "deviceSn": "LOG-SN", "deviceId": 8888888},
     ],
 }
-REALTIME = {"success": True, "batterySoc": 50.0, "requestId": "REQ-ID"}
+REALTIME = {"success": True, "batterySoc": 50.0, "batteryPower": 5.0, "requestId": "REQ-ID"}
 # Packs 1 and 3 are installed; the BAP2 field must be ignored
 CURRENT_DATA = {
     "success": True,
@@ -36,6 +36,8 @@ CURRENT_DATA = {
         {"key": "Pr1", "name": "Rated Power", "value": "8000.00", "unit": "W"},
         {"key": "G_V_L1", "name": "Grid Voltage L1", "value": "119.20", "unit": "V"},
         {"key": "MDU_MAC_ADD1", "name": "Module MAC Address", "value": "MAC-ADDR", "unit": None},
+        {"key": "B_P1", "name": "Battery Power", "value": "2", "unit": "W"},
+        {"key": "CT_BAP1", "name": "Cycle Times - Battery Pack 1", "value": "43", "unit": None},
         {"key": "SOC_BAP1", "name": "SOC - Battery Pack 1", "value": "99", "unit": "%"},
         {"key": "SOC_BAP2", "name": "SOC - Battery Pack 2", "value": "0", "unit": "%"},
         {"key": "SOC_BAP3", "name": "SOC - Battery Pack 3", "value": "98", "unit": "%"},

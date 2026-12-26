@@ -61,3 +61,29 @@ IGNORED_FIELDS: frozenset[str] = frozenset({
     "BMS_SOC",
     "SoC",
 })
+
+# Display names for fields whose API name is unclear, inconsistent between packs,
+# or the same as a station sensor on the same device. Unique IDs always use the
+# API name, so changing a display name never creates a new entity.
+FIELD_NAMES: dict[str, str] = {
+    "Battery_Power": "Inverter Battery Power",
+    "Soc": "SoC",
+    "Temperature-_Battery": "Battery Temperature",
+}
+
+# Technical fields shown in the device page's Diagnostic section (lowercase, as
+# capitalization differs between packs)
+DIAGNOSTIC_FIELDS: frozenset[str] = frozenset({
+    # Inverter
+    "bms_charge_voltage",
+    "bms_discharge_voltage",
+    "charge_current_limit",
+    "grid_relay_status",
+    # Battery packs
+    "cycle_times",
+    "failure_state",
+    "requested_charging_current",
+    "requested_charging_voltage",
+    "requested_discharging_current",
+    "warning_status",
+})

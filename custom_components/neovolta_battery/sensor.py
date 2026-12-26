@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,6 +15,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     PERCENTAGE,
+    EntityCategory,
     UnitOfEnergy,
     UnitOfPower,
     UnitOfTemperature,
@@ -24,7 +26,13 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_INVERTER_SN, CONF_STATION_ID, DOMAIN
+from .const import (
+    CONF_INVERTER_SN,
+    CONF_STATION_ID,
+    DIAGNOSTIC_FIELDS,
+    DOMAIN,
+    FIELD_NAMES,
+)
 from .coordinator import NeoVoltaConfigEntry, NeoVoltaCoordinator
 
 LOGGER = logging.getLogger(__name__)
@@ -187,6 +195,25 @@ def _metadata_from_unit(
     return None, u, None
 
 
+# Pack suffix that the API leaves on some names, e.g. "Remain_Capacity-battey_pack_2"
+_PACK_SUFFIX = re.compile(r"[-_\s]+batt\w*?[_\s]+pack[_\s]*\d+$", re.IGNORECASE)
+
+
+def _display_name(field_name: str) -> str:
+    """Return a readable sensor name, keeping acronyms such as "DC" and "BMS"."""
+    if field_name in FIELD_NAMES:
+        return FIELD_NAMES[field_name]
+    words = _PACK_SUFFIX.sub("", field_name).replace("_", " ").split()
+    return " ".join(word.title() if word.islower() else word for word in words)
+
+
+def _entity_category(field_name: str) -> EntityCategory | None:
+    """Return the diagnostic category for technical fields."""
+    if field_name.lower() in DIAGNOSTIC_FIELDS:
+        return EntityCategory.DIAGNOSTIC
+    return None
+
+
 # ---------------------------------------------------------------------------
 # DeviceInfo factories
 # ---------------------------------------------------------------------------
@@ -326,7 +353,8 @@ class NeoVoltaInverterSensor(
         self._inverter_sn = inverter_sn
 
         self._attr_unique_id = f"{inverter_sn}_{field_name}"
-        self._attr_name = field_name.replace("_", " ").title()
+        self._attr_name = _display_name(field_name)
+        self._attr_entity_category = _entity_category(field_name)
 
         device_class, unit, state_class = _metadata_from_unit(api_unit)
         self._attr_device_class = device_class
@@ -365,7 +393,8 @@ class NeoVoltaBatteryPackSensor(
         self._pack_num = pack_num
 
         self._attr_unique_id = f"{inverter_sn}_pack{pack_num}_{field_name}"
-        self._attr_name = field_name.replace("_", " ").title()
+        self._attr_name = _display_name(field_name)
+        self._attr_entity_category = _entity_category(field_name)
 
         device_class, unit, state_class = _metadata_from_unit(api_unit)
         self._attr_device_class = device_class
