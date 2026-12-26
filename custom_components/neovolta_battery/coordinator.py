@@ -30,14 +30,19 @@ from .const import (
 
 LOGGER = logging.getLogger(__name__)
 
+type NeoVoltaConfigEntry = ConfigEntry[NeoVoltaCoordinator]
+
 
 class NeoVoltaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Coordinator that polls the Solarman API for NeoVolta battery data."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    config_entry: NeoVoltaConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: NeoVoltaConfigEntry) -> None:
         super().__init__(
             hass,
             LOGGER,
+            config_entry=entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
         )

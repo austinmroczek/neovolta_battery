@@ -79,9 +79,21 @@ To obtain an App ID and App Secret:
 2. Navigate to **API Management** and create a new application.
 3. Copy the **App ID** and **App Secret** shown for your application.
 
+## Troubleshooting
+
+To report a problem, open the integration's **⋮** menu, choose **Download diagnostics**, and attach the file to your [issue](https://github.com/austinmroczek/neovolta_battery/issues). Credentials, serial numbers and device IDs are removed from it.
+
 ## Contributing
 
 Pull requests are welcome. Please open an issue first to discuss significant changes.
+
+To run the tests (Python 3.14):
+
+```bash
+pip install -r requirements_test.txt
+pip install habluetooth -c "$(python -c 'import homeassistant; print(homeassistant.__path__[0])')/package_constraints.txt"
+pytest
+```
 
 ## License
 

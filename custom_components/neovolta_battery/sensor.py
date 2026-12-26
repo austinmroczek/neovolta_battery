@@ -12,7 +12,6 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     PERCENTAGE,
     UnitOfEnergy,
@@ -22,11 +21,11 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_INVERTER_SN, CONF_STATION_ID, DOMAIN
-from .coordinator import NeoVoltaCoordinator
+from .coordinator import NeoVoltaConfigEntry, NeoVoltaCoordinator
 
 LOGGER = logging.getLogger(__name__)
 
@@ -227,11 +226,11 @@ def _pack_device_info(
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: NeoVoltaConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up NeoVolta Battery sensors from a config entry."""
-    coordinator: NeoVoltaCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
 
     station_id = entry.data[CONF_STATION_ID]
     inverter_sn = entry.data.get(CONF_INVERTER_SN, "")
@@ -291,7 +290,7 @@ class NeoVoltaStationSensor(
     def __init__(
         self,
         coordinator: NeoVoltaCoordinator,
-        entry: ConfigEntry,
+        entry: NeoVoltaConfigEntry,
         description: StationSensorEntityDescription,
         station_id: int,
     ) -> None:
@@ -317,7 +316,7 @@ class NeoVoltaInverterSensor(
     def __init__(
         self,
         coordinator: NeoVoltaCoordinator,
-        entry: ConfigEntry,
+        entry: NeoVoltaConfigEntry,
         field_name: str,
         inverter_sn: str,
         api_unit: str | None,
@@ -352,7 +351,7 @@ class NeoVoltaBatteryPackSensor(
     def __init__(
         self,
         coordinator: NeoVoltaCoordinator,
-        entry: ConfigEntry,
+        entry: NeoVoltaConfigEntry,
         field_name: str,
         inverter_sn: str,
         pack_num: int,
