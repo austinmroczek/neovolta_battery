@@ -12,7 +12,13 @@ from typing import Any
 
 import aiohttp
 
-from .const import IGNORED_FIELDS, SOLARMAN_URL, STATIC_FIELDS
+from .const import (
+    CREDENTIAL_ERROR_CODES,
+    IGNORED_FIELDS,
+    SOLARMAN_URL,
+    STATIC_FIELDS,
+    TOKEN_ERROR_CODES,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +29,10 @@ class SolarmanApiError(Exception):
 
 class SolarmanAuthError(SolarmanApiError):
     """Exception raised for authentication failures."""
+
+
+class SolarmanNoDevicesError(SolarmanApiError):
+    """Exception raised when the account has no station or inverter."""
 
 
 class SolarmanApi:
@@ -110,7 +120,12 @@ class SolarmanApi:
             "Authorization": f"bearer {self.token}",
         }
 
-    def _check_response(self, response: dict, operation: str) -> None:
+    def _check_response(
+        self,
+        response: dict,
+        operation: str,
+        auth_error_codes: frozenset[int] = TOKEN_ERROR_CODES,
+    ) -> None:
         """Raise appropriate exceptions for failed API responses."""
         if not response:
             raise SolarmanApiError(f"Empty response during {operation}")
@@ -121,7 +136,7 @@ class SolarmanApi:
         code = int(response.get("code") or 0)
         msg = response.get("msg", "unknown error")
 
-        if code in (401, 2101002, 2101019):
+        if code in auth_error_codes:
             raise SolarmanAuthError(f"Authentication error during {operation}: {msg}")
 
         if code == 3501004:
@@ -136,7 +151,11 @@ class SolarmanApi:
     # ------------------------------------------------------------------
 
     async def authenticate(self) -> None:
-        """Fetch a new access token. Raises SolarmanAuthError on failure."""
+        """Fetch a new access token.
+
+        Raises SolarmanAuthError if the credentials are rejected, or
+        SolarmanApiError for any other failure, which may be temporary.
+        """
         LOGGER.debug("Authenticating with Solarman API")
         response = await self._make_request(
             url=f"{SOLARMAN_URL}/account/v1.0/token?appId={self.appid}&language=en",
@@ -148,10 +167,7 @@ class SolarmanApi:
             },
             operation="authentication",
         )
-        if not response or not response.get("success"):
-            raise SolarmanAuthError(
-                f"Authentication failed: {response.get('msg', 'unknown error') if response else 'no response'}"
-            )
+        self._check_response(response, "authentication", CREDENTIAL_ERROR_CODES)
         self.token = response["access_token"]
         LOGGER.debug("Successfully authenticated")
 
@@ -162,6 +178,8 @@ class SolarmanApi:
 
         Returns a dict with discovered identifiers that should be persisted
         in the config entry so they can be restored on restart.
+
+        Raises SolarmanNoDevicesError if there is no station or inverter.
         """
         # --- Station ---
         station_response = await self._make_request(
@@ -170,9 +188,11 @@ class SolarmanApi:
             data={"page": 1, "size": 50},
             operation="station list",
         )
-        if station_response and station_response.get("stationList"):
-            self.station_id = int(station_response["stationList"][0]["id"])
-            LOGGER.debug("Discovered station_id: %s", self.station_id)
+        self._check_response(station_response, "station list")
+        if not station_response.get("stationList"):
+            raise SolarmanNoDevicesError("No station found on this account")
+        self.station_id = int(station_response["stationList"][0]["id"])
+        LOGGER.debug("Discovered station_id: %s", self.station_id)
 
         # --- Devices ---
         device_response = await self._make_request(
@@ -181,20 +201,25 @@ class SolarmanApi:
             data={"stationId": self.station_id},
             operation="device list",
         )
-        if device_response and device_response.get("deviceListItems"):
-            for device in device_response["deviceListItems"]:
-                device_type = device.get("deviceType", "")
-                sn = device.get("deviceSn", "")
-                device_id = int(device.get("deviceId", 0))
+        self._check_response(device_response, "device list")
+        for device in device_response.get("deviceListItems") or []:
+            device_type = device.get("deviceType", "")
+            sn = device.get("deviceSn", "")
+            device_id = int(device.get("deviceId", 0))
 
-                if device_type == "INVERTER":
-                    self.inverter_sn = sn
-                    self.inverter_id = device_id
-                    LOGGER.debug("Discovered inverter SN=%s ID=%s", sn, device_id)
-                elif device_type == "COLLECTOR":
-                    self.logger_sn = sn
-                    self.logger_id = device_id
-                    LOGGER.debug("Discovered logger SN=%s ID=%s", sn, device_id)
+            if device_type == "INVERTER":
+                self.inverter_sn = sn
+                self.inverter_id = device_id
+                LOGGER.debug("Discovered inverter SN=%s ID=%s", sn, device_id)
+            elif device_type == "COLLECTOR":
+                self.logger_sn = sn
+                self.logger_id = device_id
+                LOGGER.debug("Discovered logger SN=%s ID=%s", sn, device_id)
+
+        if not self.inverter_sn:
+            raise SolarmanNoDevicesError(
+                f"No inverter found for station {self.station_id}"
+            )
 
         return {
             "station_id": self.station_id,

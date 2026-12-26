@@ -17,6 +17,26 @@ CONF_LOGGER_ID = "logger_id"
 SOLARMAN_URL = "https://globalapi.solarmanpv.com"
 DEFAULT_SCAN_INTERVAL = 300  # seconds
 
+# API error codes, from "Response Status Code Description" at doc.solarmanpv.com.
+# Any code not listed here is treated as temporary and retried on the next poll.
+
+# The access token was rejected: log in again to get a new one
+TOKEN_ERROR_CODES: frozenset[int] = frozenset({
+    401,
+    2101017,  # Auth token not found
+    2101019,  # Auth invalid token
+})
+# The login itself was rejected: the user must correct the credentials
+CREDENTIAL_ERROR_CODES: frozenset[int] = frozenset({
+    401,
+    2101018,  # Auth appId not found
+    2101019,  # Auth invalid token (wrong account, password, appId or appSecret)
+    2101021,  # Auth invalid appId
+    2101025,  # Auth failed (invalid username or password)
+    2101028,  # Auth invalid user
+    2101035,  # Email not registered
+})
+
 # Inverter fields that are static (do not change during operation).
 # These are logged once at startup and excluded from sensor entities.
 STATIC_FIELDS: frozenset[str] = frozenset({
