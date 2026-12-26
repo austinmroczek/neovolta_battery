@@ -19,12 +19,29 @@ A custom Home Assistant integration that displays real-time data from a **NeoVol
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-1. In Home Assistant, open **HACS → Integrations → ⋮ → Custom repositories**.
-2. Add `https://github.com/austinmroczek/neovolta_battery` with category **Integration**.
-3. Search for **NeoVolta Battery** and install it.
+This integration is not in the Marketplace's default list, so add it by link:
+
+1. In Home Assistant, go to **Settings → Marketplace**. Connect your GitHub account if asked.
+2. Select **Add from link** in the upper-right corner.
+3. Enter `austinmroczek/neovolta_battery` and select **Add**. If asked for a type, choose **Integration**.
+4. Open **NeoVolta Battery** and select **Install**.
+5. Restart Home Assistant.
+
+Home Assistant tells you when a new version is available.
+
+<details>
+<summary>Home Assistant 2026.10 or earlier (HACS)</summary>
+
+The Marketplace replaced HACS in Home Assistant 2026.11. On earlier versions, use HACS:
+
+1. Open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/austinmroczek/neovolta_battery` with type **Integration**.
+3. Search for **NeoVolta Battery** and download it.
 4. Restart Home Assistant.
+
+</details>
 
 ### Manual
 
@@ -33,7 +50,7 @@ A custom Home Assistant integration that displays real-time data from a **NeoVol
 
 ## Configuration
 
-1. Go to **Settings → Integrations → Add Integration**.
+1. Go to **Settings → Devices & services → Add integration**.
 2. Search for **NeoVolta Battery**.
 3. Enter your Solarman API credentials:
 
